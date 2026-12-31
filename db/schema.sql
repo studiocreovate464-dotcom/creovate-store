@@ -104,3 +104,12 @@ CREATE TABLE IF NOT EXISTS login_rate_limits (
   first_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   blocked_until TIMESTAMPTZ
 );
+
+CREATE TABLE IF NOT EXISTS media_assets (
+  id SERIAL PRIMARY KEY,
+  file_name TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  data_base64 TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

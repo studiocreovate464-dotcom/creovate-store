@@ -67,7 +67,7 @@ export function validateSafeUrl(rawUrl, { allowRelative = false, requireHttps = 
   }
 
   if (allowRelative && trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-    if (/^\/[a-zA-Z0-9._\-\/]+$/.test(trimmed)) {
+    if (/^\/[a-zA-Z0-9._\-\/]+$/.test(trimmed) || /^\/api\/store\?media=\d+$/.test(trimmed)) {
       return { valid: true, url: trimmed };
     }
     return { valid: false, error: 'Relative path contains invalid characters' };

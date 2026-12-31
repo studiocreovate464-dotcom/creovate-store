@@ -131,7 +131,8 @@ export function getInitialSeedData() {
     ],
     analyticsEvents: [],
     activityLogs: [],
-    nextIds: { product: 3, build: 1, event: 1, log: 1 },
+    mediaAssets: [],
+    nextIds: { product: 3, build: 1, event: 1, log: 1, media: 1 },
   };
 }
 
@@ -291,6 +292,15 @@ CREATE TABLE IF NOT EXISTS login_rate_limits (
   attempts INTEGER NOT NULL DEFAULT 0,
   first_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   blocked_until TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS media_assets (
+  id SERIAL PRIMARY KEY,
+  file_name TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  data_base64 TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 `;
 
@@ -1097,4 +1107,89 @@ export async function getAdminAnalyticsData() {
     recentActivity: data.activityLogs.slice(0, 30),
     databaseStatus: status,
   };
+}
+
+export async function saveMediaAsset({ fileName, contentType, sizeBytes, dataBase64 }, actor) {
+  const status = assertWritableBackend();
+  const pool = getPgPool();
+
+  if (pool) {
+    await ensurePgSchemaAndSeed(pool);
+    const res = await pool.query(
+      'INSERT INTO media_assets (file_name, content_type, size_bytes, data_base64) VALUES ($1,$2,$3,$4) RETURNING id, file_name, content_type, size_bytes',
+      [fileName, contentType, sizeBytes, dataBase64]
+    );
+    const row = res.rows[0];
+    await logAdminActivity(actor, 'upload_image', 'media', row.id, `Uploaded image "${fileName}"`);
+    return {
+      id: row.id,
+      publicUrl: `/api/store?media=${row.id}`,
+      fileName: row.file_name,
+      contentType: row.content_type,
+      sizeBytes: row.size_bytes,
+    };
+  }
+
+  if (status.mode === 'local-dev-file') {
+    const data = readLocalDb();
+    data.mediaAssets = data.mediaAssets || [];
+    data.nextIds.media = data.nextIds.media || 1;
+    const id = data.nextIds.media++;
+    data.mediaAssets.push({
+      id,
+      fileName,
+      contentType,
+      sizeBytes,
+      dataBase64,
+      createdAt: new Date().toISOString(),
+    });
+    writeLocalDb(data);
+    await logAdminActivity(actor, 'upload_image', 'media', id, `Uploaded image "${fileName}"`);
+    return {
+      id,
+      publicUrl: `/api/store?media=${id}`,
+      fileName,
+      contentType,
+      sizeBytes,
+    };
+  }
+}
+
+export async function getMediaAsset(id) {
+  const mediaId = Number(id);
+  if (!Number.isInteger(mediaId) || mediaId <= 0) return null;
+  const status = getDatabaseStatus();
+  const pool = getPgPool();
+
+  if (pool) {
+    await ensurePgSchemaAndSeed(pool);
+    const res = await pool.query(
+      'SELECT id, file_name, content_type, size_bytes, data_base64 FROM media_assets WHERE id = $1',
+      [mediaId]
+    );
+    if (!res.rows[0]) return null;
+    const row = res.rows[0];
+    return {
+      id: row.id,
+      fileName: row.file_name,
+      contentType: row.content_type,
+      sizeBytes: row.size_bytes,
+      buffer: Buffer.from(row.data_base64, 'base64'),
+    };
+  }
+
+  if (status.mode === 'local-dev-file') {
+    const data = readLocalDb();
+    const item = (data.mediaAssets || []).find((m) => m.id === mediaId);
+    if (!item) return null;
+    return {
+      id: item.id,
+      fileName: item.fileName,
+      contentType: item.contentType,
+      sizeBytes: item.sizeBytes,
+      buffer: Buffer.from(item.dataBase64, 'base64'),
+    };
+  }
+
+  return null;
 }

@@ -167,13 +167,13 @@ export default function AdminDashboard({ onStoreUpdated }) {
     if (!file) return;
     setDashError('');
     try {
-      const uploaded = await adminApi.uploadFileToR2(authState.csrfToken, {
+      const uploaded = await adminApi.uploadImage(authState.csrfToken, {
         file,
-        category: 'artwork',
         slot: 'brand',
+        r2Configured,
       });
       setSettingsForm((prev) => ({ ...prev, brandLogoUrl: uploaded.publicUrl }));
-      setDashNotice('Brand logo uploaded to R2. Click "Save Store Settings" to apply.');
+      setDashNotice('Brand logo uploaded. Click "Save Store Settings" to apply.');
     } catch (err) {
       setDashError(err.message);
     }
@@ -599,12 +599,10 @@ export default function AdminDashboard({ onStoreUpdated }) {
                     value={settingsForm.brandLogoUrl}
                     onChange={(e) => setSettingsForm((s) => ({ ...s, brandLogoUrl: e.target.value }))}
                   />
-                  {r2Configured && (
-                    <label className="btn btn-secondary btn-sm upload-btn-label">
-                      <Upload size={14} /> Upload Logo
-                      <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={handleLogoUpload} />
-                    </label>
-                  )}
+                  <label className="btn btn-secondary btn-sm upload-btn-label">
+                    <Upload size={14} /> Upload Logo
+                    <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={handleLogoUpload} />
+                  </label>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -675,11 +673,15 @@ export default function AdminDashboard({ onStoreUpdated }) {
             setCreatingProduct(false);
             setEditingProduct(null);
           }}
-          onSaved={() => {
+          onSaved={(savedProd) => {
+            const wasNew = creatingProduct;
             setCreatingProduct(false);
             setEditingProduct(null);
             loadDashboardData(authState.csrfToken);
             if (onStoreUpdated) onStoreUpdated();
+            if (wasNew && savedProd?.id) {
+              setBuildProductId(savedProd.id);
+            }
           }}
         />
       )}

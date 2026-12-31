@@ -1,5 +1,5 @@
 import { requireAdmin } from '../_lib/auth.js';
-import { logAdminActivity } from '../_lib/db.js';
+import { logAdminActivity, saveMediaAsset } from '../_lib/db.js';
 import { handleApiError, HttpError, json, readJsonBody } from '../_lib/http.js';
 import {
   abortMultipartUpload,
@@ -11,7 +11,9 @@ import {
   initiateMultipartUpload,
   verifyUploadedObject,
 } from '../_lib/r2.js';
-import { sanitizeText, validateUploadRequest } from '../_lib/validate.js';
+import { ARTWORK_ALLOWED_TYPES, sanitizeText, validateUploadRequest } from '../_lib/validate.js';
+
+const MAX_DB_IMAGE_BYTES = 2.5 * 1024 * 1024; // 2.5 MB (safe inside Vercel 4.5 MB limit)
 
 export default async function handler(req, res) {
   try {
@@ -26,17 +28,52 @@ export default async function handler(req, res) {
       return json(res, 405, { ok: false, error: 'Method not allowed' });
     }
 
+    const body = await readJsonBody(req, 4 * 1024 * 1024);
+    const action = sanitizeText(body.action, 40) || 'presign_put';
+
+    // Simple 1-click cloud image storage inside Neon PostgreSQL when R2/S3 isn't configured
+    if (action === 'db_image_upload') {
+      const cleanName = sanitizeText(body.fileName, 160).replace(/[^a-zA-Z0-9._\-]/g, '_') || 'image.png';
+      const contentType = sanitizeText(body.contentType, 80);
+      const dataBase64 = typeof body.dataBase64 === 'string' ? body.dataBase64.trim() : '';
+
+      if (!ARTWORK_ALLOWED_TYPES[contentType]) {
+        throw new HttpError(400, 'Unsupported image type. Allowed: PNG, JPG, WebP, SVG');
+      }
+      if (!dataBase64 || !/^[A-Za-z0-9+/=]+$/.test(dataBase64)) {
+        throw new HttpError(400, 'Invalid image payload');
+      }
+      const buffer = Buffer.from(dataBase64, 'base64');
+      if (buffer.length === 0 || buffer.length > MAX_DB_IMAGE_BYTES) {
+        throw new HttpError(400, 'Image size must be under 2.5 MB');
+      }
+      if (contentType === 'image/svg+xml') {
+        const svgText = buffer.toString('utf8');
+        if (/<script[\s>]|on\w+\s*=|javascript:/i.test(svgText)) {
+          throw new HttpError(400, 'SVG contains disallowed active scripts');
+        }
+      }
+
+      const saved = await saveMediaAsset(
+        {
+          fileName: cleanName,
+          contentType,
+          sizeBytes: buffer.length,
+          dataBase64,
+        },
+        session.sub
+      );
+      return json(res, 200, { ok: true, mode: 'database_media', ...saved });
+    }
+
     const r2 = getR2ConfigStatus();
     if (!r2.configured) {
       return json(res, 503, {
         ok: false,
-        error: 'Cloudflare R2 storage is not configured on the server.',
+        error: 'Cloudflare R2 / S3 storage is not configured on the server.',
         missingEnv: r2.missingEnv,
       });
     }
-
-    const body = await readJsonBody(req);
-    const action = sanitizeText(body.action, 40) || 'presign_put';
 
     if (action === 'presign_put') {
       const check = validateUploadRequest({

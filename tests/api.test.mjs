@@ -213,7 +213,7 @@ try {
   });
   assert.equal(goodMf.status, 201);
 
-  // 8. R2 upload returns honest 503 when unconfigured
+  // 8. R2 upload returns honest 503 when unconfigured, while db_image_upload works seamlessly
   const r2Unconf = await req('/api/admin/uploads', {
     method: 'POST',
     headers: { Cookie: cookiePair, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
@@ -227,6 +227,24 @@ try {
     }),
   });
   assert.equal(r2Unconf.status, 503);
+
+  const samplePngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const dbImg = await req('/api/admin/uploads', {
+    method: 'POST',
+    headers: { Cookie: cookiePair, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'db_image_upload',
+      fileName: 'logo.png',
+      contentType: 'image/png',
+      dataBase64: samplePngBase64,
+    }),
+  });
+  assert.equal(dbImg.status, 200);
+  assert.ok(dbImg.json.publicUrl.startsWith('/api/store?media='));
+
+  const fetchedImg = await req(dbImg.json.publicUrl);
+  assert.equal(fetchedImg.status, 200);
+  assert.equal(fetchedImg.headers.get('content-type'), 'image/png');
 
   // 9. Public analytics + sitemap check
   const ev = await req('/api/analytics', {

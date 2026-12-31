@@ -251,14 +251,14 @@ export default function BuildManagerModal({
                 className={releaseType === 'r2_direct' ? 'tab-pill active' : 'tab-pill'}
                 onClick={() => handleReleaseTypeChange('r2_direct')}
               >
-                <Upload size={15} /> Direct R2 Upload (APK / EXE / ZIP)
+                <Upload size={15} /> Upload File (APK / EXE / ZIP)
               </button>
               <button
                 type="button"
                 className={releaseType === 'mediafire' ? 'tab-pill active' : 'tab-pill'}
                 onClick={() => handleReleaseTypeChange('mediafire')}
               >
-                <Link2 size={15} /> MediaFire Large Game URL
+                <Link2 size={15} /> MediaFire Link
               </button>
               <button
                 type="button"
@@ -275,9 +275,9 @@ export default function BuildManagerModal({
                   <div className="notice-banner notice-info">
                     <AlertCircle size={18} />
                     <div>
-                      <strong>Cloudflare R2 not configured</strong>
+                      <strong>Direct file upload needs R2 / S3 storage</strong>
                       <p>
-                        Set <code>R2_ACCOUNT_ID</code>, <code>R2_ACCESS_KEY_ID</code>, <code>R2_SECRET_ACCESS_KEY</code>, <code>R2_BUCKET_NAME</code>, and <code>R2_PUBLIC_URL</code> to enable direct binary uploads. You can still attach MediaFire or Browser Game URLs right now.
+                        You can paste a direct HTTPS download link below, switch to <strong>MediaFire Link</strong>, or add Cloudflare R2 / S3 env vars in Vercel to upload files directly here.
                       </p>
                     </div>
                   </div>

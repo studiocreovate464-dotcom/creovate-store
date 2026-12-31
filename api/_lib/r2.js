@@ -1,5 +1,6 @@
 /**
- * Cloudflare R2 object storage integration via S3-compatible SDK.
+ * Object storage integration via S3-compatible SDK.
+ * Supports Cloudflare R2 (R2_*) and Vercel S3-compatible integrations (AWS_ENDPOINT_URL_S3 / AWS_*).
  */
 
 import {
@@ -22,10 +23,63 @@ const REQUIRED_R2_ENVS = [
   'R2_PUBLIC_URL',
 ];
 
+function resolveStorageSettings() {
+  const r2Ready = REQUIRED_R2_ENVS.every((k) => process.env[k] && process.env[k].trim());
+  if (r2Ready) {
+    return {
+      provider: 'cloudflare-r2',
+      endpoint: `https://${process.env.R2_ACCOUNT_ID.trim()}.r2.cloudflarestorage.com`,
+      region: 'auto',
+      accessKeyId: process.env.R2_ACCESS_KEY_ID.trim(),
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY.trim(),
+      bucket: process.env.R2_BUCKET_NAME.trim(),
+      publicUrl: process.env.R2_PUBLIC_URL.trim().replace(/\/+$/, ''),
+    };
+  }
+
+  const s3Endpoint = (process.env.AWS_ENDPOINT_URL_S3 || '').trim();
+  const s3Key = (process.env.AWS_ACCESS_KEY_ID || '').trim();
+  const s3Secret = (process.env.AWS_SECRET_ACCESS_KEY || '').trim();
+  const s3Bucket = (
+    process.env.BUCKET_NAME ||
+    process.env.S3_BUCKET_NAME ||
+    process.env.AWS_S3_BUCKET ||
+    process.env.TIGRIS_BUCKET ||
+    process.env.R2_BUCKET_NAME ||
+    ''
+  ).trim();
+
+  if (s3Endpoint && s3Key && s3Secret && s3Bucket) {
+    const publicBase = (process.env.R2_PUBLIC_URL || process.env.S3_PUBLIC_URL || `${s3Endpoint.replace(/\/+$/, '')}/${s3Bucket}`).replace(/\/+$/, '');
+    return {
+      provider: 's3-compatible',
+      endpoint: s3Endpoint,
+      region: (process.env.AWS_REGION || 'auto').trim(),
+      accessKeyId: s3Key,
+      secretAccessKey: s3Secret,
+      bucket: s3Bucket,
+      publicUrl: publicBase,
+    };
+  }
+
+  return null;
+}
+
 export function getR2ConfigStatus() {
+  const resolved = resolveStorageSettings();
+  if (resolved) {
+    return {
+      configured: true,
+      provider: resolved.provider,
+      missingEnv: [],
+      bucket: resolved.bucket,
+      publicUrl: resolved.publicUrl,
+    };
+  }
   const missing = REQUIRED_R2_ENVS.filter((k) => !process.env[k] || !process.env[k].trim());
   return {
-    configured: missing.length === 0,
+    configured: false,
+    provider: 'none',
     missingEnv: missing,
     bucket: process.env.R2_BUCKET_NAME || '',
     publicUrl: (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, ''),
@@ -33,18 +87,17 @@ export function getR2ConfigStatus() {
 }
 
 function getR2Client() {
-  const status = getR2ConfigStatus();
-  if (!status.configured) {
-    return null;
-  }
-  return new S3Client({
-    region: 'auto',
-    endpoint: `https://${process.env.R2_ACCOUNT_ID.trim()}.r2.cloudflarestorage.com`,
+  const cfg = resolveStorageSettings();
+  if (!cfg) return null;
+  const client = new S3Client({
+    region: cfg.region,
+    endpoint: cfg.endpoint,
     credentials: {
-      accessKeyId: process.env.R2_ACCESS_KEY_ID.trim(),
-      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY.trim(),
+      accessKeyId: cfg.accessKeyId,
+      secretAccessKey: cfg.secretAccessKey,
     },
   });
+  return { client, cfg };
 }
 
 export function buildStorageKey(prefix, cleanName) {
@@ -54,22 +107,23 @@ export function buildStorageKey(prefix, cleanName) {
 }
 
 export function buildPublicUrl(storageKey) {
-  const base = (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, '');
+  const cfg = resolveStorageSettings();
+  const base = (cfg?.publicUrl || process.env.R2_PUBLIC_URL || '').replace(/\/+$/, '');
   return `${base}/${storageKey}`;
 }
 
 export async function createPresignedPut({ key, contentType, contentLength }) {
-  const client = getR2Client();
-  if (!client) throw new Error('Cloudflare R2 is not configured');
+  const ctx = getR2Client();
+  if (!ctx) throw new Error('Object storage is not configured');
 
   const command = new PutObjectCommand({
-    Bucket: process.env.R2_BUCKET_NAME.trim(),
+    Bucket: ctx.cfg.bucket,
     Key: key,
     ContentType: contentType,
     ContentLength: contentLength,
   });
 
-  const uploadUrl = await getSignedUrl(client, command, { expiresIn: 900 });
+  const uploadUrl = await getSignedUrl(ctx.client, command, { expiresIn: 900 });
   return {
     uploadUrl,
     storageKey: key,
@@ -79,12 +133,12 @@ export async function createPresignedPut({ key, contentType, contentLength }) {
 }
 
 export async function initiateMultipartUpload({ key, contentType }) {
-  const client = getR2Client();
-  if (!client) throw new Error('Cloudflare R2 is not configured');
+  const ctx = getR2Client();
+  if (!ctx) throw new Error('Object storage is not configured');
 
-  const res = await client.send(
+  const res = await ctx.client.send(
     new CreateMultipartUploadCommand({
-      Bucket: process.env.R2_BUCKET_NAME.trim(),
+      Bucket: ctx.cfg.bucket,
       Key: key,
       ContentType: contentType,
     })
@@ -98,23 +152,23 @@ export async function initiateMultipartUpload({ key, contentType }) {
 }
 
 export async function createMultipartPartUrl({ key, uploadId, partNumber }) {
-  const client = getR2Client();
-  if (!client) throw new Error('Cloudflare R2 is not configured');
+  const ctx = getR2Client();
+  if (!ctx) throw new Error('Object storage is not configured');
 
   const command = new UploadPartCommand({
-    Bucket: process.env.R2_BUCKET_NAME.trim(),
+    Bucket: ctx.cfg.bucket,
     Key: key,
     UploadId: uploadId,
     PartNumber: Number(partNumber),
   });
 
-  const uploadUrl = await getSignedUrl(client, command, { expiresIn: 900 });
+  const uploadUrl = await getSignedUrl(ctx.client, command, { expiresIn: 900 });
   return { uploadUrl, partNumber: Number(partNumber) };
 }
 
 export async function completeMultipartUpload({ key, uploadId, parts }) {
-  const client = getR2Client();
-  if (!client) throw new Error('Cloudflare R2 is not configured');
+  const ctx = getR2Client();
+  if (!ctx) throw new Error('Object storage is not configured');
 
   const sortedParts = [...parts]
     .map((p) => ({
@@ -123,9 +177,9 @@ export async function completeMultipartUpload({ key, uploadId, parts }) {
     }))
     .sort((a, b) => a.PartNumber - b.PartNumber);
 
-  await client.send(
+  await ctx.client.send(
     new CompleteMultipartUploadCommand({
-      Bucket: process.env.R2_BUCKET_NAME.trim(),
+      Bucket: ctx.cfg.bucket,
       Key: key,
       UploadId: uploadId,
       MultipartUpload: { Parts: sortedParts },
@@ -139,12 +193,12 @@ export async function completeMultipartUpload({ key, uploadId, parts }) {
 }
 
 export async function abortMultipartUpload({ key, uploadId }) {
-  const client = getR2Client();
-  if (!client) throw new Error('Cloudflare R2 is not configured');
+  const ctx = getR2Client();
+  if (!ctx) throw new Error('Object storage is not configured');
 
-  await client.send(
+  await ctx.client.send(
     new AbortMultipartUploadCommand({
-      Bucket: process.env.R2_BUCKET_NAME.trim(),
+      Bucket: ctx.cfg.bucket,
       Key: key,
       UploadId: uploadId,
     })
@@ -152,12 +206,12 @@ export async function abortMultipartUpload({ key, uploadId }) {
 }
 
 export async function verifyUploadedObject(key) {
-  const client = getR2Client();
-  if (!client) return null;
+  const ctx = getR2Client();
+  if (!ctx) return null;
   try {
-    const head = await client.send(
+    const head = await ctx.client.send(
       new HeadObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME.trim(),
+        Bucket: ctx.cfg.bucket,
         Key: key,
       })
     );

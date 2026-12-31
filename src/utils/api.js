@@ -163,6 +163,47 @@ export const adminApi = {
     return parseResponse(res);
   },
 
+  async uploadImage(csrfToken, { file, slot = 'general', r2Configured = false, onProgress }) {
+    if (r2Configured) {
+      try {
+        return await this.uploadFileToR2(csrfToken, {
+          file,
+          category: 'artwork',
+          slot,
+          onProgress,
+        });
+      } catch (err) {
+        // Fall back to database image storage if R2/S3 isn't configured or CORS blocks PUT
+        if (err.status !== 503 && !String(err.message || '').includes('CORS')) {
+          throw err;
+        }
+      }
+    }
+
+    if (file.size > 2.5 * 1024 * 1024) {
+      throw new Error('Image is larger than 2.5 MB. Compress it under 2.5 MB or configure R2 storage.');
+    }
+
+    if (onProgress) onProgress(30);
+    const dataBase64 = await readFileAsBase64(file);
+    if (onProgress) onProgress(70);
+
+    const res = await fetch('/api/admin/uploads', {
+      method: 'POST',
+      credentials: 'include',
+      headers: adminHeaders(csrfToken, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        action: 'db_image_upload',
+        fileName: file.name,
+        contentType: file.type || 'image/png',
+        dataBase64,
+      }),
+    });
+    const saved = await parseResponse(res);
+    if (onProgress) onProgress(100);
+    return saved;
+  },
+
   async uploadFileToR2(csrfToken, { file, category, slot = 'general', fileFormat = '', onProgress }) {
     const MULTIPART_THRESHOLD = 20 * 1024 * 1024; // 20 MB
     const CHUNK_SIZE = 10 * 1024 * 1024; // 10 MB per part
@@ -304,5 +345,18 @@ function uploadWithXhr(url, blob, contentType, onProgress) {
     };
     xhr.onerror = () => reject(new Error('Network error during R2 upload (check R2 bucket CORS configuration)'));
     xhr.send(blob);
+  });
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve(comma === -1 ? result : result.slice(comma + 1));
+    };
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.readAsDataURL(file);
   });
 }
