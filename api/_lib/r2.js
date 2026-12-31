@@ -37,20 +37,28 @@ function resolveStorageSettings() {
     };
   }
 
-  const s3Endpoint = (process.env.AWS_ENDPOINT_URL_S3 || '').trim();
+  const s3Endpoint = (process.env.AWS_ENDPOINT_URL_S3 || process.env.AWS_ENDPOINT_URL || '').trim();
   const s3Key = (process.env.AWS_ACCESS_KEY_ID || '').trim();
   const s3Secret = (process.env.AWS_SECRET_ACCESS_KEY || '').trim();
   const s3Bucket = (
     process.env.BUCKET_NAME ||
     process.env.S3_BUCKET_NAME ||
+    process.env.S3_BUCKET ||
+    process.env.AWS_BUCKET_NAME ||
+    process.env.AWS_BUCKET ||
     process.env.AWS_S3_BUCKET ||
+    process.env.AWS_S3_BUCKET_NAME ||
     process.env.TIGRIS_BUCKET ||
+    process.env.TIGRIS_BUCKET_NAME ||
+    process.env.TIGRIS_STORAGE_BUCKET ||
+    process.env.STORAGE_BUCKET ||
     process.env.R2_BUCKET_NAME ||
     ''
   ).trim();
 
   if (s3Endpoint && s3Key && s3Secret && s3Bucket) {
-    const publicBase = (process.env.R2_PUBLIC_URL || process.env.S3_PUBLIC_URL || `${s3Endpoint.replace(/\/+$/, '')}/${s3Bucket}`).replace(/\/+$/, '');
+    const cleanEndpoint = s3Endpoint.replace(/\/+$/, '');
+    const publicBase = (process.env.R2_PUBLIC_URL || process.env.S3_PUBLIC_URL || `${cleanEndpoint}/${s3Bucket}`).replace(/\/+$/, '');
     return {
       provider: 's3-compatible',
       endpoint: s3Endpoint,
@@ -76,7 +84,14 @@ export function getR2ConfigStatus() {
       publicUrl: resolved.publicUrl,
     };
   }
-  const missing = REQUIRED_R2_ENVS.filter((k) => !process.env[k] || !process.env[k].trim());
+  const hasS3Creds = Boolean(
+    (process.env.AWS_ENDPOINT_URL_S3 || process.env.AWS_ENDPOINT_URL || '').trim() &&
+      (process.env.AWS_ACCESS_KEY_ID || '').trim() &&
+      (process.env.AWS_SECRET_ACCESS_KEY || '').trim()
+  );
+  const missing = hasS3Creds
+    ? ['BUCKET_NAME (or R2_BUCKET_NAME)']
+    : REQUIRED_R2_ENVS.filter((k) => !process.env[k] || !process.env[k].trim());
   return {
     configured: false,
     provider: 'none',
