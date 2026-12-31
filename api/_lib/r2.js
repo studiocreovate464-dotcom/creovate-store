@@ -6,6 +6,7 @@
 import {
   S3Client,
   PutObjectCommand,
+  GetObjectCommand,
   CreateMultipartUploadCommand,
   UploadPartCommand,
   CompleteMultipartUploadCommand,
@@ -58,7 +59,7 @@ function resolveStorageSettings() {
 
   if (s3Endpoint && s3Key && s3Secret && s3Bucket) {
     const cleanEndpoint = s3Endpoint.replace(/\/+$/, '');
-    const publicBase = (process.env.R2_PUBLIC_URL || process.env.S3_PUBLIC_URL || `${cleanEndpoint}/${s3Bucket}`).replace(/\/+$/, '');
+    const customPublic = (process.env.R2_PUBLIC_URL || process.env.S3_PUBLIC_URL || '').trim().replace(/\/+$/, '');
     return {
       provider: 's3-compatible',
       endpoint: s3Endpoint,
@@ -66,7 +67,8 @@ function resolveStorageSettings() {
       accessKeyId: s3Key,
       secretAccessKey: s3Secret,
       bucket: s3Bucket,
-      publicUrl: publicBase,
+      publicUrl: customPublic || `${cleanEndpoint}/${s3Bucket}`,
+      hasExplicitPublicUrl: Boolean(customPublic),
     };
   }
 
@@ -145,6 +147,21 @@ export async function createPresignedPut({ key, contentType, contentLength }) {
     publicUrl: buildPublicUrl(key),
     expiresInSeconds: 900,
   };
+}
+
+export async function createPresignedGet({ key, fileName = '' }) {
+  const ctx = getR2Client();
+  if (!ctx) throw new Error('Object storage is not configured');
+
+  const command = new GetObjectCommand({
+    Bucket: ctx.cfg.bucket,
+    Key: key,
+    ...(fileName
+      ? { ResponseContentDisposition: `attachment; filename="${String(fileName).replace(/"/g, '')}"` }
+      : {}),
+  });
+
+  return getSignedUrl(ctx.client, command, { expiresIn: 900 });
 }
 
 export async function initiateMultipartUpload({ key, contentType }) {

@@ -33,6 +33,9 @@ export default function DownloadModal({ product, build, onClose, onCompleted }) 
   const isMediaFire = build.releaseType === 'mediafire';
   const isDirectR2 = build.releaseType === 'r2_direct';
 
+  const effectiveDownloadUrl =
+    isDirectR2 && build.storageKey ? `/api/store?download=${build.id}` : build.downloadUrl;
+
   async function handleStartAction() {
     setErrorMsg('');
 
@@ -58,12 +61,12 @@ export default function DownloadModal({ product, build, onClose, onCompleted }) 
       return;
     }
 
-    // Direct R2 download with live stream progress when CORS allows, plus native fallback
+    // Direct R2/S3 download with live stream progress when CORS allows, plus native fallback
     setPhase('downloading');
     setProgress(0);
 
     try {
-      const response = await fetch(build.downloadUrl, { mode: 'cors' });
+      const response = await fetch(effectiveDownloadUrl, { mode: 'cors' });
       if (!response.ok) {
         throw new Error(`Download failed with status ${response.status}`);
       }
@@ -72,7 +75,7 @@ export default function DownloadModal({ product, build, onClose, onCompleted }) 
       const reader = response.body?.getReader();
 
       if (!reader) {
-        triggerBrowserLink(build.downloadUrl, build.fileName);
+        triggerBrowserLink(effectiveDownloadUrl, build.fileName);
         setProgress(100);
         setPhase('completed');
         return;
@@ -102,7 +105,7 @@ export default function DownloadModal({ product, build, onClose, onCompleted }) 
     } catch {
       // If cross-origin CORS headers block fetch streaming, fall back to direct browser download
       try {
-        triggerBrowserLink(build.downloadUrl, build.fileName);
+        triggerBrowserLink(effectiveDownloadUrl, build.fileName);
         setProgress(100);
         setPhase('completed');
       } catch (err) {

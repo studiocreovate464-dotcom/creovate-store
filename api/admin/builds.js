@@ -64,11 +64,15 @@ function validateBuildInput(body) {
     if (platform === 'Windows' && !['exe', 'zip'].includes(fileFormat)) {
       throw new HttpError(400, 'Windows direct builds must be .exe or .zip files');
     }
-    const safe = validateSafeUrl(body.downloadUrl, { allowRelative: false, requireHttps: true });
-    if (!safe.valid) {
-      throw new HttpError(400, `Build download URL invalid: ${safe.error}`);
+    if (storageKey && !body.downloadUrl) {
+      downloadUrl = '';
+    } else {
+      const safe = validateSafeUrl(body.downloadUrl, { allowRelative: true, requireHttps: true });
+      if (!safe.valid) {
+        throw new HttpError(400, `Build download URL invalid: ${safe.error}`);
+      }
+      downloadUrl = safe.url;
     }
-    downloadUrl = safe.url;
   }
 
   const fileSizeBytes = body.fileSizeBytes ? Number(body.fileSizeBytes) : null;
