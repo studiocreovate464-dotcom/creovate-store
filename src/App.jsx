@@ -1,13 +1,144 @@
-import React,{useMemo,useState}from'react';import{Search,Gamepad2,Compass,Grid2X2,Download,Play,Star,ShieldCheck,Monitor,Smartphone,ChevronRight,Menu,X,SlidersHorizontal,Clock3,Sparkles,ArrowUpRight}from'lucide-react';
-const games=[{id:1,name:'The Abandoned Hospital',genre:'Horror · Survival',platform:'Windows · Android',status:'Coming soon',desc:'Enter the forgotten ward, uncover its secrets and find your way out.',art:'hospital',rating:'—',size:'TBA',tag:'FEATURED',color:'#a8b9d5'},{id:2,name:'Wild Frontier',genre:'Adventure · Open world',platform:'Windows · Android',status:'Coming soon',desc:'Explore a vast frontier and build your own adventure.',art:'frontier',rating:'—',size:'TBA',tag:'COMING SOON',color:'#e3b66d'}];
-function BrandLogo({className=''}){const[failed,setFailed]=useState(false);return failed?<span className={'brandFallback '+className}>C</span>:<img className={className} src="/creovate-logo.webp" alt="Creovate Studio logo" onError={()=>setFailed(true)}/>}
-function Art({type,large=false}){return <div className={'art '+type+(large?' large':'')}><div className="artShade"/><div className="artLabel">{type==='hospital'?'WARD 13':'WILD FRONTIER'}</div><div className="artSub">{type==='hospital'?'THE ABANDONED HOSPITAL':'BEYOND THE HORIZON'}</div></div>}
-function PrivacyPolicy(){React.useEffect(()=>{document.title='Privacy Policy — The Abandoned Hospital | Creovate Studio';const d=document.querySelector('meta[name="description"]');if(d)d.content='Privacy Policy for The Abandoned Hospital, developed by Creovate Studio.';},[]);return <main className="policyPage"><a className="policyBack" href="/">← Back to Creovate Store</a><div className="policyCard"><span className="eyebrow">CREOVATE STUDIO · LEGAL</span><h1>Privacy Policy</h1><h2 className="policyGame">The Abandoned Hospital</h2><p className="policyDate">Last updated: 31 December 2026</p><p><strong>The Abandoned Hospital</strong> ("the game") is developed by Creovate Studio.</p><section><h2>What we collect</h2><p>We do not collect, store or sell personal information. The game has no accounts, no sign-in and no chat.</p></section><section><h2>What is stored on your device</h2><p>The game saves your settings and progress (for example volume and your current day) on your own device. This data never leaves your device.</p></section><section><h2>Internet use</h2><ul><li>The game may contact <a href="https://creovate.info" target="_blank" rel="noreferrer">creovate.info</a> to check whether a newer version is available.</li><li>The game may load poster images (in-game advertisements) from our hosting providers. Like any internet request, this lets those services see your IP address. We do not use it to identify you.</li></ul></section><section><h2>Children</h2><p>The game contains horror content and is not intended for young children.</p></section><section><h2>Changes</h2><p>If we change this policy, we will update this page and its date.</p></section><section><h2>Contact</h2><p><a href="mailto:creovate.studio@outlook.com">creovate.studio@outlook.com</a></p></section></div></main>}
-export default function App(){const currentPath=window.location.pathname.replace(/\/+$/, '')||'/';if(currentPath==='/privacy-policy')return <PrivacyPolicy/>;const[query,setQuery]=useState(''),[tab,setTab]=useState('Discover'),[selected,setSelected]=useState(null),[category,setCategory]=useState('All games'),[mobile,setMobile]=useState(false);const filtered=useMemo(()=>games.filter(g=>(g.name+' '+g.genre).toLowerCase().includes(query.toLowerCase())&&(category==='All games'||g.genre.toLowerCase().includes(category.toLowerCase()))),[query,category]);return <div className="app"><header className="top"><button className="hamb" onClick={()=>setMobile(!mobile)}><Menu/></button><a className="brand" href="#"><BrandLogo className="brandLogo"/><span>CREOVATE <b>STORE</b><small>GAMES & EXPERIENCES</small></span></a><nav><button className={tab==='Discover'?'active':''} onClick={()=>{setTab('Discover');setSelected(null)}}><Compass/> Discover</button><button className={tab==='Games'?'active':''} onClick={()=>{setTab('Games');setSelected(null)}}><Gamepad2/> Games</button><button onClick={()=>setTab('Categories')} className={tab==='Categories'?'active':''}><Grid2X2/> Categories</button></nav><label className="search"><Search/><input placeholder="Search games & apps" value={query} onChange={e=>setQuery(e.target.value)}/><kbd>⌘ K</kbd></label><button className="profile" title="Account">C</button></header>
-{mobile&&<div className="mobileNav"><button onClick={()=>setTab('Discover')}>Discover</button><button onClick={()=>setTab('Games')}>Games</button><button onClick={()=>setTab('Categories')}>Categories</button></div>}
-<main>{selected?<><button className="back" onClick={()=>setSelected(null)}>← Back to store</button><section className="detailHero"><Art type={selected.art} large/><div className="detailInfo"><span className="eyebrow">CREOVATE ORIGINAL</span><h1>{selected.name}</h1><p>{selected.desc}</p><div className="meta"><span><Star/> {selected.rating}</span><span><Download/> {selected.size}</span><span><Monitor/> PC</span><span><Smartphone/> Android</span></div><button className="install" disabled><Download/> Not available yet</button><small className="muted">The download button will activate when a verified build is published.</small></div></section><section className="detailLower"><h2>About this game</h2><p>{selected.desc} More information, screenshots, system requirements and version history will appear here when the game is published.</p><h2>What's new</h2><p className="muted">No release published yet.</p></section></>:<><section className="welcome"><div><span className="eyebrow"><Sparkles/> THE CREOVATE EXPERIENCE</span><h1>Find your next<br/><em>great adventure.</em></h1><p>Discover original games, explore new worlds and play something unforgettable.</p><button className="browse" onClick={()=>document.getElementById('all-games')?.scrollIntoView({behavior:'smooth'})}>Explore games <ArrowUpRight/></button></div><div className="heroVisual"><div className="orb orb1"/><div className="orb orb2"/><div className="heroTile"><Gamepad2/><span>PLAY<br/>YOUR<br/>WORLD.</span></div><div className="heroRing"/></div></section>
-<section className="trust"><div><ShieldCheck/><span><b>Curated experiences</b><small>Selected by Creovate Studio</small></span></div><div><Download/><span><b>One place to play</b><small>PC, Android & browser games</small></span></div><div><Clock3/><span><b>Always evolving</b><small>New releases and updates</small></span></div></section>
-<section className="section" id="all-games"><div className="sectionHead"><div><span className="eyebrow">HANDPICKED FOR YOU</span><h2>{tab==='Categories'?'Explore categories':'Featured games'}</h2><p>Original worlds. Made by Creovate.</p></div><button className="viewAll" onClick={()=>setTab('Games')}>View all <ChevronRight/></button></div>
-{tab==='Categories'?<div className="categories">{['All games','Horror','Adventure','Action','Simulation','Puzzle'].map((c,i)=><button onClick={()=>{setCategory(c);setTab('Games')}}><span>{['✦','☾','⌁','⚡','◈','◇'][i]}</span>{c}<ChevronRight/></button>)}</div>:<><div className="filters"><button className={category==='All games'?'chosen':''} onClick={()=>setCategory('All games')}>All games</button><button className={category==='Horror'?'chosen':''} onClick={()=>setCategory('Horror')}>Horror</button><button className={category==='Adventure'?'chosen':''} onClick={()=>setCategory('Adventure')}>Adventure</button><span><SlidersHorizontal/> Curated collection</span></div><div className="gameGrid">{filtered.map(g=><article className="gameCard" key={g.id} onClick={()=>setSelected(g)}><div className="cover"><Art type={g.art}/><span className="tag">{g.tag}</span></div><div className="gameRow"><div className="gameIcon">{g.art==='hospital'?'✚':'✦'}</div><div className="gameText"><h3>{g.name}</h3><p>{g.genre}</p></div><button className="more" onClick={e=>{e.stopPropagation();setSelected(g)}}><ChevronRight/></button></div><div className="cardFoot"><span>{g.platform}</span><span className="soon">Coming soon</span></div></article>)}</div></>}</section>
-<section className="studio"><div className="studioMark"><BrandLogo className="brandLogo"/></div><div><span className="eyebrow">MADE WITH CREATIVITY</span><h2>Worlds worth<br/>getting lost in.</h2><p>Creovate Store is the home for games and digital experiences crafted by Creovate Studio.</p></div></section></>}
-</main><footer><div className="footBrand"><BrandLogo className="brandLogo"/> <b>CREOVATE STORE</b></div><span>© 2026 Creovate Studio. All rights reserved.</span><a className="footerLink" href="/privacy-policy">Privacy Policy</a><span>Discover. Play. Explore.</span></footer></div>}
+import React, { useCallback, useEffect, useState } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
+import Header from './components/Header.jsx';
+import Footer from './components/Footer.jsx';
+import HomePage from './pages/HomePage.jsx';
+import CatalogPage from './pages/CatalogPage.jsx';
+import ProductDetailPage from './pages/ProductDetailPage.jsx';
+import LibraryPage from './pages/LibraryPage.jsx';
+import { AbandonedHospitalPrivacyPage, AboutPage, ContactPage, NotFoundPage, PrivacyPage, TermsPage } from './pages/InfoPages.jsx';
+import AdminDashboard from './admin/AdminDashboard.jsx';
+import { fetchStoreData } from './utils/api.js';
+import { readDeviceLibrary } from './utils/catalog.js';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+function StoreShell({ settings, products, loading, loadError, onRetry, library, onLibraryChange, children }) {
+  const libCount = (library?.savedSlugs?.length || 0) + (library?.downloads?.length || 0);
+  return (
+    <div className="store-app">
+      <Header settings={settings} products={products} libraryCount={libCount} />
+      <main className="store-main">
+        {loadError && (
+          <div className="page-container">
+            <div className="notice-banner notice-error">
+              <div>
+                <strong>Unable to refresh store catalogue</strong>
+                <p>{loadError}</p>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
+                Retry
+              </button>
+            </div>
+          </div>
+        )}
+        {children}
+      </main>
+      <Footer settings={settings} />
+    </div>
+  );
+}
+
+export default function App() {
+  const [storeData, setStoreData] = useState({
+    settings: null,
+    products: [],
+    loading: true,
+    error: '',
+  });
+  const [library, setLibrary] = useState(() => readDeviceLibrary());
+
+  const loadStore = useCallback(async () => {
+    setStoreData((prev) => ({ ...prev, loading: true, error: '' }));
+    try {
+      const data = await fetchStoreData();
+      setStoreData({
+        settings: data.settings || null,
+        products: Array.isArray(data.products) ? data.products : [],
+        loading: false,
+        error: '',
+      });
+    } catch (err) {
+      setStoreData((prev) => ({
+        ...prev,
+        loading: false,
+        error: err.message || 'Could not reach Creovate Store API.',
+      }));
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStore();
+  }, [loadStore]);
+
+  const { settings, products, loading, error } = storeData;
+
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+        <ScrollToTop />
+        <Routes>
+          <Route path="/admin" element={<AdminDashboard onStoreUpdated={loadStore} />} />
+          <Route
+            path="*"
+            element={
+              <StoreShell
+                settings={settings}
+                products={products}
+                loading={loading}
+                loadError={error}
+                onRetry={loadStore}
+                library={library}
+                onLibraryChange={setLibrary}
+              >
+                <Routes>
+                  <Route path="/" element={<HomePage settings={settings} products={products} loading={loading} />} />
+                  <Route path="/games" element={<CatalogPage products={products} mode="games" settings={settings} />} />
+                  <Route path="/apps" element={<CatalogPage products={products} mode="apps" settings={settings} />} />
+                  <Route path="/categories" element={<CatalogPage products={products} mode="category" settings={settings} />} />
+                  <Route path="/categories/:slug" element={<CatalogPage products={products} mode="category" settings={settings} />} />
+                  <Route path="/platform/:platform" element={<CatalogPage products={products} mode="platform" settings={settings} />} />
+                  <Route path="/search" element={<CatalogPage products={products} mode="search" settings={settings} />} />
+                  <Route path="/library" element={<LibraryPage products={products} library={library} settings={settings} />} />
+                  <Route
+                    path="/game/:slug"
+                    element={
+                      <ProductDetailPage
+                        products={products}
+                        settings={settings}
+                        onLibraryChange={setLibrary}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/app/:slug"
+                    element={
+                      <ProductDetailPage
+                        products={products}
+                        settings={settings}
+                        onLibraryChange={setLibrary}
+                      />
+                    }
+                  />
+                  <Route path="/about" element={<AboutPage settings={settings} />} />
+                  <Route path="/contact" element={<ContactPage settings={settings} />} />
+                  <Route path="/privacy" element={<PrivacyPage settings={settings} />} />
+                  <Route path="/privacy-policy" element={<AbandonedHospitalPrivacyPage settings={settings} />} />
+                  <Route path="/terms" element={<TermsPage settings={settings} />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </StoreShell>
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </ErrorBoundary>
+  );
+}

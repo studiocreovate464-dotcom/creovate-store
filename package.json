@@ -1,1 +1,25 @@
-{"name":"creovate-store","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vite","build":"vite build","preview":"vite preview"},"dependencies":{"@vitejs/plugin-react":"latest","vite":"latest","react":"latest","react-dom":"latest","lucide-react":"^0.468.0"},"devDependencies":{}}
+{
+  "name": "creovate-store",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "admin:hash": "node scripts/hash-password.mjs",
+    "test:api": "node tests/api.test.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1019.0",
+    "@aws-sdk/s3-request-presigner": "^3.1019.0",
+    "@vitejs/plugin-react": "latest",
+    "lucide-react": "^0.468.0",
+    "pg": "^8.20.0",
+    "react": "latest",
+    "react-dom": "latest",
+    "react-router-dom": "^7.13.1",
+    "vite": "latest"
+  },
+  "devDependencies": {}
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a1628"/>
+      <stop offset="55%" stop-color="#172840"/>
+      <stop offset="100%" stop-color="#08101c"/>
+    </linearGradient>
+    <radialGradient id="beam" cx="0.72" cy="0.35" r="0.55">
+      <stop offset="0%" stop-color="#9fb8d8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0a1628" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="floor" x1="0" y1="440" x2="0" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c1522"/>
+      <stop offset="100%" stop-color="#050910"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#beam)"/>
+  <!-- Architectural corridor perspective -->
+  <polygon points="340,110 940,110 1280,0 1280,640 940,460 340,460 0,640 0,0" fill="#0d1b2d" opacity="0.65"/>
+  <rect x="420" y="135" width="440" height="310" fill="#070f1b" stroke="#243a56" stroke-width="2"/>
+  <line x1="420" y1="135" x2="0" y2="0" stroke="#1d314b" stroke-width="2"/>
+  <line x1="860" y1="135" x2="1280" y2="0" stroke="#1d314b" stroke-width="2"/>
+  <line x1="420" y1="445" x2="0" y2="640" stroke="#1d314b" stroke-width="2"/>
+  <line x1="860" y1="445" x2="1280" y2="640" stroke="#1d314b" stroke-width="2"/>
+  <rect x="0" y="460" width="1280" height="180" fill="url(#floor)" opacity="0.72"/>
+  <!-- Flickering ward sign -->
+  <rect x="556" y="88" width="168" height="34" rx="4" fill="#16283f" stroke="#8c2424" stroke-width="1.5"/>
+  <text x="640" y="110" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" letter-spacing="4" fill="#d96b6b">WARD 13</text>
+  <!-- Door silhouette -->
+  <rect x="575" y="185" width="130" height="260" fill="#0c1726" stroke="#2a405c" stroke-width="2"/>
+  <rect x="598" y="210" width="84" height="72" fill="#132236" stroke="#2d4768" stroke-width="1.5"/>
+  <circle cx="690" cy="322" r="5" fill="#7089ab"/>
+  <!-- Medical cross mark -->
+  <rect x="118" y="190" width="44" height="44" rx="10" fill="#16273f" stroke="#8c2424" stroke-width="1.5"/>
+  <path d="M137 201h6v8h8v6h-8v8h-6v-8h-8v-6h8v-8z" fill="#c94444"/>
+  <!-- Title lockup -->
+  <text x="118" y="286" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="4" fill="#8ea6c9">CREOVATE STUDIO · HORROR ESCAPE</text>
+  <text x="118" y="344" font-family="system-ui, -apple-system, sans-serif" font-size="48" font-weight="800" letter-spacing="-1" fill="#f1f5f9">The Abandoned Hospital</text>
+  <text x="118" y="388" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="400" fill="#a8bbd4">Escape an abandoned hospital while uncovering its hidden story.</text>
+</svg>
